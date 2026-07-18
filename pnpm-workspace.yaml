@@ -1,0 +1,10 @@
+packages:
+  - 'apps/*'
+  - 'packages/*'
+  - 'services/*'
+
+# Shared settings across all workspaces
+settings:
+  shamefully-hoist: false
+  strict-peer-dependencies: true
+  auto-install-peers: true

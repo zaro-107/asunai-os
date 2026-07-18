@@ -1,0 +1,41 @@
+[build-system]
+requires = ["setuptools>=65.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "asunai-gateway"
+version = "0.1.0"
+description = "AsunAI OS API Gateway"
+requires-python = ">=3.11"
+authors = [
+    { name = "AsunAI Team", email = "team@asunai.com" }
+]
+readme = "README.md"
+
+dependencies = [
+    # Framework
+    "fastapi>=0.104.0",
+    "uvicorn[standard]>=0.24.0",
+    
+    # Config
+    "asunai-config @ file://../packages/config",
+    
+    # Async HTTP
+    "httpx>=0.25.0",
+    "aiohttp>=3.9.0",
+    
+    # Utilities
+    "pydantic>=2.0.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.4.0",
+    "pytest-asyncio>=0.21.0",
+    "black>=23.0.0",
+    "ruff>=0.1.0",
+    "mypy>=1.5.0",
+]
+
+[tool.setuptools]
+packages = ["asunai_gateway"]

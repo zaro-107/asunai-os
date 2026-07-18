@@ -1,0 +1,63 @@
+[build-system]
+requires = ["setuptools>=65.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "asunai-api"
+version = "0.1.0"
+description = "AsunAI OS Main API Application"
+requires-python = ">=3.11"
+authors = [
+    { name = "AsunAI Team", email = "team@asunai.com" }
+]
+readme = "README.md"
+
+dependencies = [
+    # Framework
+    "fastapi>=0.104.0",
+    "uvicorn[standard]>=0.24.0",
+    "python-multipart>=0.0.6",
+    
+    # Config & Environment
+    "asunai-config @ file://../packages/config",
+    
+    # Database & ORM
+    "sqlalchemy>=2.0.0",
+    "alembic>=1.13.0",
+    
+    # Async
+    "aiohttp>=3.9.0",
+    
+    # Security
+    "python-jose[cryptography]>=3.3.0",
+    "passlib[bcrypt]>=1.7.4",
+    
+    # Utils
+    "pydantic>=2.0.0",
+    "pydantic-settings>=2.0.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.4.0",
+    "pytest-asyncio>=0.21.0",
+    "pytest-cov>=4.1.0",
+    "black>=23.0.0",
+    "ruff>=0.1.0",
+    "mypy>=1.5.0",
+]
+
+[tool.setuptools]
+packages = ["asunai_api"]
+
+[tool.black]
+line-length = 100
+target-version = ["py311"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.mypy]
+python_version = "3.11"
+check_untyped_defs = true

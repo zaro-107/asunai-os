@@ -1,0 +1,56 @@
+# AsunAI OS - Next.js Frontend Application
+# Multi-stage build for optimized image size
+
+# Build stage
+FROM node:20-alpine as builder
+
+WORKDIR /build
+
+# Copy package files
+COPY package*.json pnpm-lock.yaml* ./
+COPY apps/web apps/web/
+COPY packages/ui packages/ui/
+
+# Install pnpm
+RUN npm install -g pnpm
+
+# Install dependencies
+RUN pnpm install --frozen-lockfile
+
+# Build application
+ARG NEXT_PUBLIC_API_URL=http://localhost:8000
+ENV NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL}
+
+RUN cd apps/web && pnpm run build
+
+# Runtime stage
+FROM node:20-alpine
+
+WORKDIR /app
+
+# Install dumb-init for proper signal handling
+RUN apk add --no-cache dumb-init
+
+# Create non-root user
+RUN addgroup -g 1000 nextjs && adduser -D -u 1000 -G nextjs nextjs
+
+# Copy built application from builder
+COPY --from=builder --chown=nextjs:nextjs /build/apps/web/.next/standalone /app/
+COPY --from=builder --chown=nextjs:nextjs /build/apps/web/.next/static /app/.next/static
+COPY --from=builder --chown=nextjs:nextjs /build/apps/web/public /app/public
+
+# Switch to non-root user
+USER nextjs
+
+# Expose port
+EXPOSE 3000
+
+# Health check
+HEALTHCHECK --interval=30s --timeout=10s --start-period=40s --retries=3 \
+    CMD wget --no-verbose --tries=1 --spider http://localhost:3000 || exit 1
+
+# Use dumb-init to handle signals properly
+ENTRYPOINT ["dumb-init", "--"]
+
+# Start Next.js server
+CMD ["node", "server.js"]

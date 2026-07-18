@@ -1,0 +1,101 @@
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"
+
+[tool.poetry]
+name = "asunai-os"
+version = "1.0.0"
+description = "AsunAI OS - AI-native Enterprise Operating System"
+authors = ["AsunAI Team <team@asunai.com>"]
+readme = "README.md"
+packages = [
+  { include = "asunai_core", from = "packages/ai-core" },
+  { include = "asunai_agents", from = "packages/ai-agents" },
+  { include = "asunai_auth", from = "packages/auth" },
+  { include = "asunai_database", from = "packages/database" },
+  { include = "asunai_workflows", from = "packages/workflows" },
+  { include = "asunai_rules", from = "packages/rules" },
+  { include = "asunai_analytics", from = "packages/analytics" },
+  { include = "asunai_shared", from = "packages/shared" },
+  { include = "asunai_config", from = "packages/config" }
+]
+
+[tool.poetry.dependencies]
+python = "^3.13"
+
+[tool.poetry.group.dev.dependencies]
+pytest = "^7.4"
+pytest-asyncio = "^0.23.0"
+pytest-cov = "^4.1.0"
+black = "^24.1.0"
+isort = "^5.13.0"
+ruff = "^0.2.0"
+mypy = "^1.8.0"
+pre-commit = "^3.6.0"
+
+[tool.black]
+line-length = 120
+target-version = ["py313"]
+include = '\.pyi?$'
+extend-exclude = '''
+/(
+  # directories
+  \.eggs
+  | \.git
+  | \.hg
+  | \.mypy_cache
+  | \.tox
+  | \.venv
+  | build
+  | dist
+)/
+'''
+
+[tool.isort]
+profile = "black"
+line_length = 120
+python_version = 313
+skip_gitignore = true
+known_first_party = ["asunai_core", "asunai_agents", "asunai_auth", "asunai_database", "asunai_workflows", "asunai_rules", "asunai_analytics", "asunai_shared", "asunai_config"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py313"
+exclude = [".git", "__pycache__", "venv", ".venv", "dist", "build"]
+select = ["E", "F", "W", "C", "I"]
+ignore = ["E501"]
+
+[tool.mypy]
+python_version = "3.13"
+warn_return_any = true
+warn_unused_configs = true
+disallow_untyped_defs = false
+disallow_incomplete_defs = false
+check_untyped_defs = true
+no_implicit_optional = true
+warn_redundant_casts = true
+warn_unused_ignores = true
+warn_no_return = true
+strict_optional = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+asyncio_mode = "auto"
+addopts = "--strict-markers -v"
+
+[tool.coverage.run]
+branch = true
+omit = ["*/tests/*", "*/test_*.py"]
+
+[tool.coverage.report]
+exclude_lines = [
+  "pragma: no cover",
+  "def __repr__",
+  "raise AssertionError",
+  "raise NotImplementedError",
+  "if __name__ == .__main__.:",
+  "if TYPE_CHECKING:",
+  "class .*\\bProtocol\\):",
+  "@(abc\\.)?abstractmethod"
+]

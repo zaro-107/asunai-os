@@ -1,0 +1,83 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database with pgvector extension
+  postgres:
+    image: pgvector/pgvector:pg15-latest
+    container_name: asunai-postgres
+    environment:
+      POSTGRES_USER: asunai
+      POSTGRES_PASSWORD: asunai_dev_password
+      POSTGRES_DB: asunai_dev
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./scripts/init-db.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U asunai"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - asunai-network
+    command: >
+      postgres
+      -c shared_preload_libraries=vector
+      -c timescaledb.license=apache
+
+  # Redis Cache
+  redis:
+    image: redis:7-alpine
+    container_name: asunai-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - asunai-network
+    command: redis-server --appendonly yes
+
+  # PgAdmin - PostgreSQL Web UI
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: asunai-pgadmin
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@asunai.com
+      PGADMIN_DEFAULT_PASSWORD: admin
+    ports:
+      - "5050:80"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - asunai-network
+    volumes:
+      - pgadmin_data:/var/lib/pgadmin
+
+  # Redis Commander - Redis Web UI
+  redis-commander:
+    image: rediscommander/redis-commander:latest
+    container_name: asunai-redis-commander
+    environment:
+      - REDIS_HOSTS=local:redis:6379
+    ports:
+      - "8081:8081"
+    depends_on:
+      - redis
+    networks:
+      - asunai-network
+
+volumes:
+  postgres_data:
+  redis_data:
+  pgadmin_data:
+
+networks:
+  asunai-network:
+    driver: bridge

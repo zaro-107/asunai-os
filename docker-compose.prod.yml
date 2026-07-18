@@ -1,0 +1,148 @@
+version: '3.8'
+
+# Production overrides for docker-compose.yml
+# Use with: docker-compose -f docker-compose.yml -f docker-compose.prod.yml up
+
+services:
+  postgres:
+    # Use managed RDS or similar in production
+    # This compose file assumes external database
+    # Uncomment to use managed service instead
+    extends:
+      service: postgres
+      file: docker-compose.yml
+    environment:
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD}
+    # Remove volumes for managed database
+    volumes: []
+    # Point to production database URL
+    # DATABASE_URL should be set in environment
+
+  redis:
+    # Use managed ElastiCache or similar in production
+    extends:
+      service: redis
+      file: docker-compose.yml
+    # Remove volumes for managed cache
+    volumes: []
+    # Point to production Redis URL
+    # REDIS_URL should be set in environment
+
+  # Remove admin UIs from production
+  pgadmin:
+    deploy:
+      resources:
+        limits:
+          cpus: '0'
+          memory: 0
+      restart_policy:
+        condition: none
+
+  redis-commander:
+    deploy:
+      resources:
+        limits:
+          cpus: '0'
+          memory: 0
+      restart_policy:
+        condition: none
+
+  # API Service
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    container_name: asunai-api
+    environment:
+      ENVIRONMENT: production
+      DATABASE_URL: ${DATABASE_URL}
+      REDIS_URL: ${REDIS_URL}
+      API_LOG_LEVEL: info
+      WORKERS: 4
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - asunai-network
+    restart: always
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    deploy:
+      resources:
+        limits:
+          cpus: '2'
+          memory: 2G
+        reservations:
+          cpus: '1'
+          memory: 1G
+
+  # Web Frontend
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile.web
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL}
+    container_name: asunai-web
+    environment:
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL}
+      NODE_ENV: production
+    ports:
+      - "3000:3000"
+    depends_on:
+      - api
+    networks:
+      - asunai-network
+    restart: always
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    deploy:
+      resources:
+        limits:
+          cpus: '1'
+          memory: 1G
+        reservations:
+          cpus: '0.5'
+          memory: 512M
+
+  # Background Worker
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile.worker
+    container_name: asunai-worker
+    environment:
+      ENVIRONMENT: production
+      DATABASE_URL: ${DATABASE_URL}
+      REDIS_URL: ${REDIS_URL}
+      WORKERS: 2
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - asunai-network
+    restart: always
+    deploy:
+      resources:
+        limits:
+          cpus: '1'
+          memory: 1G
+        reservations:
+          cpus: '0.5'
+          memory: 512M
+
+networks:
+  asunai-network:
+    driver: bridge

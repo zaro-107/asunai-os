@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=65.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "asunai-auth"
+version = "0.1.0"
+description = "AsunAI OS Authentication and Authorization"
+requires-python = ">=3.11"
+authors = [
+    { name = "AsunAI Team", email = "team@asunai.com" }
+]
+readme = "README.md"
+
+dependencies = [
+    "pydantic>=2.0.0",
+    "python-jose[cryptography]>=3.3.0",
+    "passlib[bcrypt]>=1.7.4",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.4.0",
+    "black>=23.0.0",
+    "ruff>=0.1.0",
+    "mypy>=1.5.0",
+]
+
+[tool.setuptools]
+packages = ["asunai_auth"]
